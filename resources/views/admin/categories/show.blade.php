@@ -36,7 +36,14 @@
                         </tr>
                         <tr>
                             <th>Icon</th>
-                            <td>{!! $category->icon !!}</td>
+                            <td>
+                                @if($category->icon)
+                                    <img src="{{ $category->icon_url }}" alt="{{ $category->name }}"
+                                         class="img-thumbnail" style="max-width: 150px; max-height: 150px;">
+                                @else
+                                    <span class="text-muted">Không có icon</span>
+                                @endif
+                            </td>
                         </tr>
                         <tr>
                             <th>Thứ tự</th>

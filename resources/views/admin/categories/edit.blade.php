@@ -44,8 +44,29 @@
                     {{-- Icon --}}
                     <div class="col-lg-12">
                         <div class="form-group">
-                            <label>Icon</label>
-                            <input type="text" name="icon" class="form-control" value="{{ $category->icon }}">
+                            <label>Icon (Ảnh)</label>
+
+                            {{-- Hiển thị icon hiện tại nếu có --}}
+                            @if($category->icon)
+                                <div class="mb-3">
+                                    <label class="form-label">Icon hiện tại:</label>
+                                    <div>
+                                        <img src="{{ $category->icon_url }}" alt="{{ $category->name }}"
+                                             class="img-thumbnail" style="max-width: 100px; max-height: 100px;">
+                                    </div>
+                                </div>
+                            @endif
+
+                            <input type="file" name="icon" class="form-control" accept="image/*">
+                            <small class="text-muted">Định dạng: JPG, PNG, WEBP, SVG. Tối đa 2MB. Để trống nếu không muốn thay đổi.</small>
+
+                            {{-- Preview icon mới khi chọn --}}
+                            <div class="mt-2" id="iconPreview" style="display: none;">
+                                <label class="form-label">Preview icon mới:</label>
+                                <div>
+                                    <img id="iconPreviewImg" src="" alt="Preview" class="img-thumbnail" style="max-width: 100px; max-height: 100px;">
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -79,5 +100,29 @@
     </div>
 </div>
 
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Preview icon khi chọn file mới
+        const iconInput = document.querySelector('input[name="icon"]');
+        const iconPreview = document.getElementById('iconPreview');
+        const iconPreviewImg = document.getElementById('iconPreviewImg');
+
+        if (iconInput) {
+            iconInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        iconPreviewImg.src = e.target.result;
+                        iconPreview.style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    iconPreview.style.display = 'none';
+                }
+            });
+        }
+    });
+</script>
 
 @endsection

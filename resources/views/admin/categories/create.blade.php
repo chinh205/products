@@ -16,6 +16,27 @@
             parentSelect.disabled = true;
             parentSelect.value = "";
         }
+
+        // Preview icon
+        const iconInput = document.querySelector('input[name="icon"]');
+        const iconPreview = document.getElementById('iconPreview');
+        const iconPreviewImg = document.getElementById('iconPreviewImg');
+
+        if (iconInput) {
+            iconInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        iconPreviewImg.src = e.target.result;
+                        iconPreview.style.display = 'block';
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    iconPreview.style.display = 'none';
+                }
+            });
+        }
     });
 </script>
 
@@ -36,7 +57,7 @@
                     </div>
                 @endif
 
-                <form action="{{ route('admin.categories.store') }}" method="POST">
+                <form action="{{ route('admin.categories.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
 
                     <h5 class="card-title">Thông Tin Danh Mục</h5>
@@ -87,8 +108,12 @@
                             </div>
 
                             <div class="form-group">
-                                <label>Icon</label>
-                                <input type="text" name="icon" class="form-control">
+                                <label>Icon (Ảnh)</label>
+                                <input type="file" name="icon" class="form-control" accept="image/*">
+                                <small class="text-muted">Định dạng: JPG, PNG, WEBP, SVG. Tối đa 2MB</small>
+                                <div class="mt-2" id="iconPreview" style="display: none;">
+                                    <img id="iconPreviewImg" src="" alt="Preview" class="img-thumbnail" style="max-width: 100px; max-height: 100px;">
+                                </div>
                             </div>
                         </div>
                     </div>

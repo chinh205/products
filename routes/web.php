@@ -61,6 +61,9 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('brands/{brand}/toggle-active', [BrandController::class, 'toggleActive'])
             ->name('brands.toggleActive');
 
+        Route::patch('categories/{category}/toggle', [CategoryController::class, 'toggle'])
+            ->name('categories.toggle');
+
         Route::prefix('products/{product}')->name('products.')->group(function () {
             Route::resource('variants', ProductVariantController::class)->except(['show']);
         });
