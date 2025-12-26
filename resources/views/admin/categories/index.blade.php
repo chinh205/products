@@ -11,7 +11,7 @@
             <h6>Xem/Danh mục sản phẩm</h6>
         </div>
         <div class="page-btn">
-            <button type="button" class="btn btn-added" data-bs-toggle="modal" data-bs-target="#categoryModal" onclick="openCreateModal()">
+            <button type="button" class="btn btn-added" onclick="loadModal('{{ route('admin.categories.create') }}')">
                 <img src="{{ asset('assets/admin/img/icons/plus.svg') }}" class="me-1" alt="img">Thêm danh mục
             </button>
         </div>
@@ -67,14 +67,14 @@
                     <thead>
                         <tr>
                             <th>STT</th>
-                            <th>Icon</th>
-                            <th>Name</th>
-                            <th>Parent</th>
-                            <th>Slug</th>
-                            <th>Sản phẩm</th>
-                            <th>Ordinal</th>
-                            <th>Active</th>
-                            <th>Actions</th>
+                            <th>Ảnh</th>
+                            <th>Tên</th>
+                            <th>Tên Cha</th>
+                            <th>Đường dẫn</th>
+                            <th>Số Sản phẩm</th>
+                            <th>Thứ Tự</th>
+                            <th>Trạng Thái</th>
+                            <th>Thao Tác</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -87,7 +87,6 @@
                             <td>
                                 @if($category->icon)
                                     @php
-                                        // Tạo URL cho icon - kiểm tra nhiều cách
                                         $iconUrl = $category->icon_url;
                                         if (!$iconUrl) {
                                             $iconUrl = asset('storage/' . ltrim($category->icon, '/'));
@@ -156,7 +155,7 @@
                             {{-- Actions --}}
                             <td>
                                 <div class="d-flex align-items-center">
-                                    <button type="button" class="btn btn-link p-0 me-2" onclick="openEditModal({{ $category->id }})" title="Sửa">
+                                    <button type="button" class="btn btn-link p-0 me-2" onclick="loadModal('{{ route('admin.categories.edit', $category->id) }}')" title="Sửa">
                                         <img src="{{ asset('assets/admin/img/icons/edit.svg') }}" alt="Sửa" style="width: 18px; height: 18px;">
                                     </button>
                                     <a class="me-2" href="{{ route('admin.categories.show', $category) }}" title="Xem chi tiết">
@@ -188,225 +187,19 @@
     }
 </style>
 
-{{-- Modal Form --}}
-<div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="categoryModalLabel">Thêm Danh Mục</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div id="modalErrors" class="alert alert-danger" style="display: none;">
-                    <ul id="errorList" style="margin-bottom: 0;"></ul>
-                </div>
-
-                <form id="categoryForm" enctype="multipart/form-data">
-                    @csrf
-                    <input type="hidden" name="_method" id="formMethod" value="POST">
-                    <input type="hidden" name="category_id" id="categoryId">
-
-                    <div class="row">
-                        {{-- Tên danh mục --}}
-                        <div class="col-md-6">
-                            <div class="form-group mb-3">
-                                <label>Tên danh mục *</label>
-                                <input type="text" name="name" id="categoryName" class="form-control" required>
-                            </div>
-
-                            <div class="form-group mb-3">
-                                <label>Thứ tự hiển thị *</label>
-                                <input type="number" name="ordinal" id="categoryOrdinal" class="form-control" required value="0">
-                            </div>
-
-                            <div class="form-group mb-3">
-                                <label>Trạng thái *</label>
-                                <select name="is_active" id="categoryIsActive" class="form-control" required>
-                                    <option value="1">Hiển thị</option>
-                                    <option value="0">Ẩn</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {{-- Loại danh mục + Danh mục cha --}}
-                        <div class="col-md-6">
-                            <div class="form-group mb-3">
-                                <label>Loại danh mục</label><br>
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="type" value="parent" id="type_parent" checked>
-                                    <label class="form-check-label" for="type_parent">Danh mục cha</label>
-                                </div>
-                                <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="radio" name="type" value="child" id="type_child">
-                                    <label class="form-check-label" for="type_child">Danh mục con</label>
-                                </div>
-                            </div>
-
-                            <div class="form-group mb-3">
-                                <label>Danh mục cha</label>
-                                <select name="parent_id" id="categoryParentId" class="form-control">
-                                    <option value="">-- Không có --</option>
-                                    @foreach($allParentCategories as $parent)
-                                        <option value="{{ $parent->id }}">{{ $parent->name }}</option>
-                                    @endforeach
-                                </select>
-                                <small class="text-muted">Chỉ hiển thị danh mục cha đang hoạt động</small>
-                            </div>
-
-                            <div class="form-group mb-3">
-                                <label>Icon (Ảnh)</label>
-                                <input type="file" name="icon" id="categoryIcon" class="form-control" accept="image/*">
-                                <small class="text-muted">Định dạng: JPG, PNG, WEBP, SVG. Tối đa 2MB</small>
-
-                                {{-- Icon hiện tại (khi edit) --}}
-                                <div id="currentIconContainer" class="mt-2" style="display: none;">
-                                    <label class="form-label">Icon hiện tại:</label>
-                                    <div>
-                                        <img id="currentIconImg" src="" alt="Current Icon" class="img-thumbnail" style="max-width: 100px; max-height: 100px;">
-                                    </div>
-                                </div>
-
-                                {{-- Preview icon mới --}}
-                                <div class="mt-2" id="iconPreview" style="display: none;">
-                                    <label class="form-label">Preview icon mới:</label>
-                                    <div>
-                                        <img id="iconPreviewImg" src="" alt="Preview" class="img-thumbnail" style="max-width: 100px; max-height: 100px;">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                <button type="button" class="btn btn-primary" onclick="submitCategoryForm()">Lưu</button>
-            </div>
-        </div>
-    </div>
-</div>
+{{-- Modal removed from here. Modal will be loaded via AJAX from create/edit routes. --}}
 
 <script>
-let categoriesData = @json($allCategories);
-
-function openCreateModal() {
-    // Reset form
-    document.getElementById('categoryForm').reset();
-    document.getElementById('formMethod').value = 'POST';
-    document.getElementById('categoryForm').action = '{{ route("admin.categories.store") }}';
-    document.getElementById('categoryModalLabel').textContent = 'Thêm Danh Mục';
-    document.getElementById('categoryId').value = '';
-    document.getElementById('modalErrors').style.display = 'none';
-    document.getElementById('iconPreview').style.display = 'none';
-    document.getElementById('currentIconContainer').style.display = 'none';
-
-    // Reset parent select
-    document.getElementById('type_parent').checked = true;
-    document.getElementById('categoryParentId').disabled = true;
-    document.getElementById('categoryParentId').value = '';
-}
-
-function openEditModal(categoryId) {
-    const category = categoriesData.find(c => c.id === categoryId);
-    if (!category) return;
-
-    // Fill form
-    document.getElementById('categoryId').value = category.id;
-    document.getElementById('categoryName').value = category.name;
-    document.getElementById('categoryOrdinal').value = category.ordinal;
-    document.getElementById('categoryIsActive').value = category.is_active ? '1' : '0';
-    document.getElementById('categoryParentId').value = category.parent_id || '';
-
-    // Set form method
-    document.getElementById('formMethod').value = 'PUT';
-    document.getElementById('categoryForm').action = '{{ route("admin.categories.update", ":id") }}'.replace(':id', categoryId);
-    document.getElementById('categoryModalLabel').textContent = 'Sửa Danh Mục';
-
-    // Show/hide parent select based on parent_id
-    if (category.parent_id) {
-        document.getElementById('type_child').checked = true;
-        document.getElementById('categoryParentId').disabled = false;
-    } else {
-        document.getElementById('type_parent').checked = true;
-        document.getElementById('categoryParentId').disabled = true;
-    }
-
-    // Show current icon if exists
-    if (category.icon) {
-        // Use icon_url from model (already appended)
-        const iconUrl = category.icon_url || (category.icon.startsWith('http')
-            ? category.icon
-            : `/storage/${category.icon}`);
-        document.getElementById('currentIconImg').src = iconUrl;
-        document.getElementById('currentIconContainer').style.display = 'block';
-    } else {
-        document.getElementById('currentIconContainer').style.display = 'none';
-    }
-
-    // Reset preview
-    document.getElementById('iconPreview').style.display = 'none';
-    document.getElementById('categoryIcon').value = '';
-    document.getElementById('modalErrors').style.display = 'none';
-
-    // Show modal
-    const modal = new bootstrap.Modal(document.getElementById('categoryModal'));
-    modal.show();
-}
-
-// Handle parent/child radio buttons
 document.addEventListener('DOMContentLoaded', function() {
     // Tắt global loader khi trang load xong
     const globalLoader = document.getElementById('global-loader');
     if (globalLoader) {
         globalLoader.style.display = 'none';
     }
-    // Xóa class loading từ body
     document.body.classList.remove('loading');
 
-    const parentRadio = document.getElementById('type_parent');
-    const childRadio = document.getElementById('type_child');
-    const parentSelect = document.getElementById('categoryParentId');
-
-    if (parentRadio && childRadio && parentSelect) {
-        parentRadio.addEventListener('click', function() {
-            parentSelect.disabled = true;
-            parentSelect.value = '';
-        });
-
-        childRadio.addEventListener('click', function() {
-            parentSelect.disabled = false;
-        });
-    }
-
-    // Preview icon
-    const iconInput = document.getElementById('categoryIcon');
-    const iconPreview = document.getElementById('iconPreview');
-    const iconPreviewImg = document.getElementById('iconPreviewImg');
-
-    if (iconInput) {
-        iconInput.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    iconPreviewImg.src = e.target.result;
-                    iconPreview.style.display = 'block';
-                };
-                reader.readAsDataURL(file);
-            } else {
-                iconPreview.style.display = 'none';
-            }
-        });
-    }
-
-    // Ngăn chặn form submit thông thường (tránh reload trang)
-    const categoryForm = document.getElementById('categoryForm');
-    if (categoryForm) {
-        categoryForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            submitCategoryForm();
-        });
-    }
+    // Handle parent/child toggle not needed here (modal handles it)
+    // Preview and form submit handled inside modal loaded via AJAX
 
     // Xử lý toggle active cho danh mục
     document.querySelectorAll('.category-toggle').forEach(function(toggle) {
@@ -414,16 +207,14 @@ document.addEventListener('DOMContentLoaded', function() {
             const categoryId = this.dataset.id;
             const url = this.dataset.url;
             const isChecked = this.checked;
-            const originalState = !isChecked; // Lưu trạng thái ban đầu
+            const originalState = !isChecked;
 
-            // Tắt global loader
             const globalLoader = document.getElementById('global-loader');
             if (globalLoader) {
                 globalLoader.style.display = 'none';
             }
             document.body.classList.add('form-submitting');
 
-            // Disable toggle trong lúc xử lý
             this.disabled = true;
 
             fetch(url, {
@@ -440,7 +231,6 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    // Thành công, giữ nguyên trạng thái toggle
                     if (typeof Swal !== 'undefined') {
                         Swal.fire({
                             icon: 'success',
@@ -451,7 +241,6 @@ document.addEventListener('DOMContentLoaded', function() {
                         });
                     }
                 } else {
-                    // Lỗi, revert lại trạng thái cũ
                     this.checked = originalState;
                     if (typeof Swal !== 'undefined') {
                         Swal.fire({
@@ -468,12 +257,10 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => {
                 console.error('Error:', error);
-                // Revert lại trạng thái cũ
                 this.checked = originalState;
                 alert('Có lỗi xảy ra. Vui lòng thử lại.');
             })
             .finally(() => {
-                // Enable lại toggle
                 this.disabled = false;
                 if (globalLoader) {
                     globalLoader.style.display = 'none';
@@ -483,110 +270,51 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-function submitCategoryForm() {
-    const form = document.getElementById('categoryForm');
-    const formData = new FormData(form);
-    const method = document.getElementById('formMethod').value;
-    const action = form.action;
-    const categoryId = document.getElementById('categoryId').value;
+// Load modal HTML from given URL (create/edit routes must return view that includes partial modal)
+function loadModal(url) {
+    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(resp => {
+            if (!resp.ok) throw new Error('Network response was not ok');
+            return resp.text();
+        })
+        .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const modalEl = doc.querySelector('#categoryModal');
+            const modalScript = doc.querySelector('script[data-modal-script]');
 
-    // Add method override
-    if (method === 'PUT') {
-        formData.append('_method', 'PUT');
-    }
-
-    // Hide previous errors
-    document.getElementById('modalErrors').style.display = 'none';
-    document.getElementById('errorList').innerHTML = '';
-
-    // Tắt global loader và thêm class để ngăn nó hiện lại
-    const globalLoader = document.getElementById('global-loader');
-    if (globalLoader) {
-        globalLoader.style.display = 'none';
-    }
-    // Thêm class để ngăn loader hiện lại
-    document.body.classList.add('form-submitting');
-
-    // Show loading chỉ trên button
-    const submitBtn = event.target;
-    const originalText = submitBtn.textContent;
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Đang xử lý...';
-
-    fetch(action, {
-        method: 'POST',
-        body: formData,
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-        }
-    })
-    .then(response => {
-        // Check if response is ok
-        if (!response.ok && response.status !== 422) {
-            throw new Error('Network response was not ok');
-        }
-        return response.json();
-    })
-    .then(data => {
-        if (data.success) {
-            // Close modal trước
-            const modal = bootstrap.Modal.getInstance(document.getElementById('categoryModal'));
-            modal.hide();
-
-            // Show success message
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Thành công!',
-                    text: data.message || 'Thao tác thành công!',
-                    timer: 1500,
-                    showConfirmButton: false,
-                    allowOutsideClick: false,
-                    allowEscapeKey: false
-                }).then(() => {
-                    // Reload trang sau khi đóng thông báo
-                    window.location.reload();
-                });
-            } else {
-                alert(data.message || 'Thành công!');
-                window.location.reload();
-            }
-        } else {
-            // Show errors
-            let errorHtml = '';
-            if (data.errors) {
-                Object.keys(data.errors).forEach(key => {
-                    data.errors[key].forEach(error => {
-                        errorHtml += '<li>' + error + '</li>';
-                    });
-                });
-            } else if (data.message) {
-                errorHtml = '<li>' + data.message + '</li>';
+            if (!modalEl) {
+                alert('Không tìm thấy form modal từ đường dẫn: ' + url);
+                return;
             }
 
-            if (errorHtml) {
-                document.getElementById('errorList').innerHTML = errorHtml;
-                document.getElementById('modalErrors').style.display = 'block';
-                // Scroll to top of modal
-                document.getElementById('modalErrors').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            // Remove existing modal if present
+            const existing = document.getElementById('categoryModal');
+            if (existing) existing.remove();
+
+            // Insert modal HTML into body
+            document.body.insertAdjacentHTML('beforeend', modalEl.outerHTML);
+
+            // If modal script exists, evaluate it
+            if (modalScript) {
+                const s = document.createElement('script');
+                s.type = 'text/javascript';
+                s.text = modalScript.textContent || modalScript.innerText;
+                s.setAttribute('data-modal-script-executed', Date.now());
+                document.body.appendChild(s);
+            } else if (window.bindCategoryModal) {
+                try { window.bindCategoryModal(); } catch(e) { console.warn(e); }
             }
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('Có lỗi xảy ra. Vui lòng thử lại.');
-    })
-    .finally(() => {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalText;
-        // Đảm bảo global loader bị tắt và giữ class để ngăn nó hiện lại
-        if (globalLoader) {
-            globalLoader.style.display = 'none';
-        }
-        // Giữ class form-submitting để ngăn loader hiện lại
-        document.body.classList.add('form-submitting');
-    });
+
+            // Show modal
+            const modalElement = document.getElementById('categoryModal');
+            const bsModal = new bootstrap.Modal(modalElement);
+            bsModal.show();
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Không thể load form. Vui lòng thử lại.');
+        });
 }
 </script>
 @endsection
